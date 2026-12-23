@@ -1,0 +1,2 @@
+Müzik dosyalarını (mp3, ogg, wav, m4a) bu klasöre koy. Yayın penceresine bir kez tıklayınca çalar, tekrar tıklayınca durur.
+Telifli müzik yayının sesini kapattırabilir ya da yayını kestirebilir; telifsiz müzik kullan.

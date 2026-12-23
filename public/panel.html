@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="tr">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width">
+<title>At Yarışı Panel</title>
+<style>
+:root{color-scheme:dark}*{box-sizing:border-box}
+body{font:16px/1.5 "Segoe UI",system-ui,sans-serif;background:#0e1a15;color:#eef5f0;margin:0 auto;padding:24px;max-width:860px}
+h1{font-size:24px;margin:0 0 4px}h2{font-size:18px;margin:32px 0 10px}
+#bag{color:#ffd166}label{display:block;font-size:14px;color:#b5c7bc}
+input,select,button{font:inherit;padding:9px 10px;border-radius:8px;border:1px solid #38524a;background:#17281f;color:inherit;width:100%}
+button{background:#ffc93c;color:#1c1500;border:0;font-weight:600;cursor:pointer;width:auto;padding:10px 18px}
+button.ikinci{background:#294238;color:#eef5f0}:focus-visible{outline:2px solid #ffc93c;outline-offset:2px}
+.s{display:grid;grid-template-columns:28px 1fr 1fr 44px;gap:8px;margin-bottom:8px;align-items:center}
+.g{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px}
+.b{display:flex;gap:8px;flex-wrap:wrap;margin-top:16px}#mesaj{min-height:24px;margin-top:10px}
+</style>
+<h1>At Yarışı Panel</h1><div id="bag">Yükleniyor</div>
+<section id="deneme" hidden><h2>Deneme</h2><div class="b" id="dugme"></div>
+<div class="b"><button class="ikinci" id="oto">Otomatik deneme başlat</button></div></section>
+<h2>Ülkeler ve hediyeleri</h2>
+<datalist id="hl"></datalist><div id="ser"></div><button class="ikinci" id="ekle">Ülke ekle</button>
+<h2>Ayarlar</h2>
+<div class="g" id="say"></div>
+<div class="b"><button id="kaydet">Kaydet</button><button class="ikinci" id="sifir">Skorları sıfırla</button></div>
+<div id="mesaj" role="status"></div>
+<script type="module">
+const $ = (i) => document.getElementById(i), AD = { kullanici: "TikTok kullanıcı adı", mesafe: "Yarış uzunluğu (puan)", elmasPuani: "1 elmasın puanı", hediyeTavani: "Tek hediyede en çok puan", yorumPuani: "Yorum puanı", yorumBeklemeSn: "Yorum bekleme (sn)", araSn: "Yarış arası (sn)" };
+let p;
+const al = async () => (await fetch("/api/panel")).json();
+const at = async (yol, v = {}) => {
+  const r = await fetch(yol, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(v) });
+  const j = await r.json(); if (!r.ok) throw new Error(j.hata); return j;
+};
+const de = (m, hata) => { $("mesaj").textContent = m; $("mesaj").style.color = hata ? "#ff9b9b" : "#9be7b4"; };
+function satir(s) {
+  const d = document.createElement("div"); d.className = "s";
+  const b = document.createElement("img"); b.width = 28; b.alt = "";
+  const u = document.createElement("select"); u.ariaLabel = "Ülke"; for (const x of p.ulkeler) u.add(new Option(x.ad, x.kod));
+  u.value = s.ulke; const f = () => (b.src = `/bayrak/${u.value}.svg`); u.onchange = f; f();
+  const h = document.createElement("input"); h.value = s.hediye; h.setAttribute("list", "hl"); h.placeholder = "Hediye adı"; h.ariaLabel = "Hediye";
+  const k = document.createElement("button"); k.className = "ikinci"; k.style.padding = "9px"; k.textContent = "✕"; k.ariaLabel = "Kaldır"; k.onclick = () => d.remove();
+  d.append(b, u, h, k); $("ser").append(d);
+}
+function goster() {
+  $("bag").textContent = p.baglanti; $("ser").replaceChildren(); p.ayar.seritler.forEach(satir);
+  $("hl").replaceChildren(...p.hediyeler.map((h) => new Option(`${h.elmas} elmas`, h.ad)));
+  $("say").replaceChildren(...Object.entries(AD).map(([k, a]) => { const l = document.createElement("label"), i = document.createElement("input"); i.id = "a_" + k; i.value = p.ayar[k]; l.append(a, i); return l; }));
+  $("deneme").hidden = !p.test;
+  $("dugme").replaceChildren(...p.ayar.seritler.map((s) => { const b = document.createElement("button"); b.className = "ikinci"; b.textContent = p.ulkeler.find((u) => u.kod === s.ulke).ad + " +1 hediye"; b.onclick = () => dene(s); return b; }));
+}
+const dene = (s, ad = "Deneme") => at("/api/test", { tip: "hediye", ad, hediye: s.hediye, elmas: 1, adet: 1 }).catch((e) => de(e.message, 1));
+let oto; $("oto").onclick = () => {
+  if (oto) { clearInterval(oto); oto = 0; } else oto = setInterval(() => dene(p.ayar.seritler[Math.floor(Math.random() * p.ayar.seritler.length)], "Deneme " + Math.ceil(Math.random() * 6)), 700);
+  $("oto").textContent = oto ? "Otomatik denemeyi durdur" : "Otomatik deneme başlat";
+};
+$("ekle").onclick = () => satir({ ulke: "fr", hediye: "" });
+$("kaydet").onclick = async () => {
+  const a = Object.fromEntries(Object.keys(AD).map((k) => [k, $("a_" + k).value]));
+  a.seritler = [...$("ser").children].map((d) => ({ ulke: d.querySelector("select").value, hediye: d.querySelector("input").value }));
+  try { await at("/api/ayar", a); p = await al(); goster(); de("Kaydedildi"); } catch (e) { de(e.message, 1); }
+};
+$("sifir").onclick = async () => { await at("/api/sifirla"); de("Skorlar sıfırlandı"); };
+// Oyun açılmadan panel açılırsa kendiliğinden bağlanır.
+let sonHediye = 0;
+async function yokla() {
+  try { const y = await al(); if (!p || (!sonHediye && y.hediyeler.length)) { p = y; goster(); } sonHediye = y.hediyeler.length; $("bag").textContent = y.baglanti; } catch { $("bag").textContent = "Oyun kapalı, bekleniyor"; }
+  setTimeout(yokla, 3000);
+}
+yokla();
+</script>
+</html>
