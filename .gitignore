@@ -1,0 +1,4 @@
+node_modules/
+veri/
+muzik/*
+!muzik/OKU.txt

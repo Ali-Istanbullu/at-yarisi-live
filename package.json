@@ -1,0 +1,19 @@
+{
+  "name": "at-yarisi-live",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "live": "node src/main.js",
+    "test-modu": "node src/main.js --test",
+    "test": "node --test"
+  },
+  "dependencies": {
+    "@fontsource/barlow-condensed": "^5.3.1",
+    "flag-icons": "^7.9.0",
+    "tiktok-live-connector": "^2.5.0"
+  }
+}
